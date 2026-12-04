@@ -45,6 +45,7 @@ A aba Faturamento mostra, por mês, o faturamento geral, a visão auditoria de h
 
 | Versão | O que mudou |
 |---|---|
+| V31 | "Copiar tabela" do quadro da aba Dados: linha em branco entre os grupos fica baixa e sem bordas pretas ao colar no PowerPoint, Word ou Excel; bordas explícitas em todas as células e larguras fixas, sem quebrar os rótulos. |
 | V30 | RF com coluna "Abertura DRE": liga cada projeto da indireta a uma abertura (CORTE, RELIGAÇÃO, SANÇÃO, LIGAÇÃO NOVA), com percentual opcional (ex.: "CORTE 75% RELIGAÇÃO 25%"). Projetos com a mesma abertura são somados. As colunas Sup e Rubrica são achadas pelo nome do cabeçalho; sem coluna Sup, a superintendência vem do nome do arquivo. A aba Dados lista cada projeto ligado. O RF no modelo antigo continua funcionando. |
 | V29 | Quadro da aba Dados: nova linha "Demanda de Cliente" na indireta de água, somando Outros Água, Venda e Análise de Água e Consertos e Reparos, que deixam de aparecer separadas. A indireta de esgoto fica só com o total, sem as sublinhas. |
 | V28 | Superintendência LESTE com cabeçalhos em ciano (#16A5B8, a cor da etiqueta LESTE): faixa do topo, cabeçalhos das tabelas, quadro da aba Dados e PDF. As demais seguem em azul-marinho. |
