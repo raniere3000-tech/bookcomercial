@@ -425,8 +425,8 @@ const CONFIG = {
   }
 };
 
-const VERSAO_BOOK = 'V28';                                    // versão exibida ao lado do título — aumentar a cada alteração publicada (V2, V3…)
-const VERSAO = VERSAO_BOOK + ' · build 2026.12.04-b';
+const VERSAO_BOOK = 'V29';                                    // versão exibida ao lado do título — aumentar a cada alteração publicada (V2, V3…)
+const VERSAO = VERSAO_BOOK + ' · build 2026.12.04-c';
 /* ---------- progresso e detalhes (log) ---------- */
 const LOG = []; const CTX = { etapa: '', arquivo: '', linha: 0 };
 function log(msg, nivel) {
@@ -1823,9 +1823,10 @@ const QUADRO = [
   ['Indiretas Totais', 'indireto', 'T', 0], ['', null, 'B'],
   ['Fat. de água - Indireto', 'iA', 'S', 0],
   ['Corte de Água', 'F_Corte de Água', 'D', 0], ['Religações', 'F_Religações', 'D', 0], ['Ligações de Água', 'F_Ligações de Água', 'D', 0],
-  ['Sanções', 'F_Sanções', 'D', 0], ['Outros Água', 'F_Outros Água', 'D', 0],
-  ['Venda e Análise de Água', 'F_Venda e Análise de Água', 'D?', 0], ['Consertos e Reparos', 'F_Consertos e Reparos', 'D?', 0], ['Outras classes Água', 'F_Outras classes', 'D?', 0], ['', null, 'B'],
-  ['Fat. de esgoto - Indireto', 'iE', 'S', 0], ['Ligações de Esgoto', 'E_Ligações de Esgoto', 'D', 0], ['Outros Esgoto', 'E_Outros Esgoto', 'D?', 0], ['Outras classes Esgoto', 'E_Outras classes', 'D?', 0], ['', null, 'B'],
+  ['Sanções', 'F_Sanções', 'D', 0],
+  ['Demanda de Cliente', ['F_Outros Água', 'F_Venda e Análise de Água', 'F_Consertos e Reparos'], 'D', 0],   // Outros Água + Venda e Análise + Consertos e Reparos
+  ['Outras classes Água', 'F_Outras classes', 'D?', 0], ['', null, 'B'],
+  ['Fat. de esgoto - Indireto', 'iE', 'S', 0], ['', null, 'B'],   // sem as sublinhas de esgoto no quadro
   ['Economias de Água - Faturadas', 'ecoA', 'I', 0], ['Economias de Esgoto - Faturadas', 'ecoE', 'I', 0], ['Volume de Água - Faturado', 'volA', 'I', 0], ['Volume de Esgoto - Faturado', 'volE', 'I', 0],
   ['Volume Médio Faturado de Água', 'volMA', 'I', 2], ['Volume Médio Faturado de Esgoto', 'volME', 'I', 2], ['Tarifa Média de Água (m³)', 'tarA', 'I', 2], ['Tarifa Média de Esgoto (m³)', 'tarE', 'I', 2], ['', null, 'B'],
   ['Cancelamento', 'canc', 'T', 0], ['Faturamento Líquido c/ Reajuste', 'liq', 'T', 0]
@@ -1839,7 +1840,7 @@ function quadroLinhas(m, aud) {
     const out = [];
     QUADRO.forEach(([lab, key, est, dec]) => {
       if (est === 'B') { if (out.length && out[out.length - 1].est !== 'B') out.push({ lab: '', est }); return; }
-      const p = pair(key, [m]), o = has(p.b) ? p.b : 0, r = has(p.a) ? p.a : 0;
+      let o = 0, r = 0; [].concat(key).forEach(k => { const p = pair(k, [m]); if (has(p.b)) o += p.b; if (has(p.a)) r += p.a; });   // chave única ou soma de várias
       if (est === 'D?' && !o && !r) return;                                            // aberturas eventuais só com valor
       out.push({ lab, est: est.replace('?', ''), dec, o, r, dif: r - o, pc: o ? r / o - 1 : null });
     });
