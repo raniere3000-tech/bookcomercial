@@ -420,8 +420,8 @@ const CONFIG = {
   }
 };
 
-const VERSAO_BOOK = 'V26';                                    // versão exibida ao lado do título — aumentar a cada alteração publicada (V2, V3…)
-const VERSAO = VERSAO_BOOK + ' · build 2026.11.13-a';
+const VERSAO_BOOK = 'V27';                                    // versão exibida ao lado do título — aumentar a cada alteração publicada (V2, V3…)
+const VERSAO = VERSAO_BOOK + ' · build 2026.12.04-a';
 /* ---------- progresso e detalhes (log) ---------- */
 const LOG = []; const CTX = { etapa: '', arquivo: '', linha: 0 };
 function log(msg, nivel) {
@@ -1811,20 +1811,21 @@ function bindVarredura() {
 /* =====================================================================
    QUADRO PARA APRESENTAÇÃO (aba Dados): DRE | mês (realizado) | Orçado | Dif | %
    ===================================================================== */
-// [rótulo, chave, estilo, casas decimais]  estilo: T = total (negrito), S = subtotal (negrito itálico), D = detalhe (rótulo à direita), I = indicador, B = linha em branco
+// [rótulo, chave, estilo, casas decimais]  estilo: T = total (negrito), S = subtotal (negrito), D = detalhe, I = indicador (sem R$), B = espaço entre grupos
 const QUADRO = [
-  ['FATURAMENTO BRUTO', 'brutoSoma', 'T', 0], ['DIRETAS TOTAIS', 'direto', 'T', 0],
-  ['DIRETAS ÁGUA', 'dA', 'D', 0], ['DIRETAS ESGOTO', 'dE', 'D', 0],
-  ['INDIRETAS TOTAIS', 'indireto', 'T', 0], ['INDIRETA ÁGUA', 'iA', 'S', 0],
-  ['CORTE DE ÁGUA', 'F_Corte de Água', 'D', 0], ['RELIGAÇÕES', 'F_Religações', 'D', 0], ['LIGAÇÕES DE ÁGUA', 'F_Ligações de Água', 'D', 0],
-  ['SANÇÕES', 'F_Sanções', 'D', 0], ['OUTROS ÁGUA', 'F_Outros Água', 'D', 0],
-  ['VENDA E ANÁLISE DE ÁGUA', 'F_Venda e Análise de Água', 'D?', 0], ['CONSERTOS E REPAROS', 'F_Consertos e Reparos', 'D?', 0], ['OUTRAS CLASSES ÁGUA', 'F_Outras classes', 'D?', 0],
-  ['INDIRETA ESGOTO', 'iE', 'S', 0], ['LIGAÇÕES DE ESGOTO', 'E_Ligações de Esgoto', 'D', 0], ['OUTROS ESGOTO', 'E_Outros Esgoto', 'D?', 0], ['OUTRAS CLASSES ESGOTO', 'E_Outras classes', 'D?', 0],
-  ['FAT ECONOMIAS ÁGUA', 'ecoA', 'I', 0], ['FAT ECONOMIAS ESGOTO', 'ecoE', 'I', 0], ['VOL. FAT. ÁGUA', 'volA', 'I', 0], ['VOL. FAT. ESGOTO', 'volE', 'I', 0],
-  ['', null, 'B'],
-  ['VOLUME MÉDIO DE ÁGUA', 'volMA', 'I', 2], ['VOLUME MÉDIO DE ESGOTO', 'volME', 'I', 2], ['TARIFA MÉDIA DE ÁGUA', 'tarA', 'I', 2], ['TARIFA MÉDIA  DE ESGOTO', 'tarE', 'I', 2],
-  ['CANCELAMENTO', 'canc', 'T', 0], ['FATURAMENTO LIQUIDO C/ REAJUSTE', 'liq', 'T', 0]
+  ['Faturamento Bruto', 'brutoSoma', 'T', 0], ['', null, 'B'],
+  ['Diretas Totais', 'direto', 'T', 0], ['DIRETAS ÁGUA', 'dA', 'D', 0], ['DIRETAS ESGOTO', 'dE', 'D', 0], ['', null, 'B'],
+  ['Indiretas Totais', 'indireto', 'T', 0], ['', null, 'B'],
+  ['Fat. de água - Indireto', 'iA', 'S', 0],
+  ['Corte de Água', 'F_Corte de Água', 'D', 0], ['Religações', 'F_Religações', 'D', 0], ['Ligações de Água', 'F_Ligações de Água', 'D', 0],
+  ['Sanções', 'F_Sanções', 'D', 0], ['Outros Água', 'F_Outros Água', 'D', 0],
+  ['Venda e Análise de Água', 'F_Venda e Análise de Água', 'D?', 0], ['Consertos e Reparos', 'F_Consertos e Reparos', 'D?', 0], ['Outras classes Água', 'F_Outras classes', 'D?', 0], ['', null, 'B'],
+  ['Fat. de esgoto - Indireto', 'iE', 'S', 0], ['Ligações de Esgoto', 'E_Ligações de Esgoto', 'D', 0], ['Outros Esgoto', 'E_Outros Esgoto', 'D?', 0], ['Outras classes Esgoto', 'E_Outras classes', 'D?', 0], ['', null, 'B'],
+  ['Economias de Água - Faturadas', 'ecoA', 'I', 0], ['Economias de Esgoto - Faturadas', 'ecoE', 'I', 0], ['Volume de Água - Faturado', 'volA', 'I', 0], ['Volume de Esgoto - Faturado', 'volE', 'I', 0],
+  ['Volume Médio Faturado de Água', 'volMA', 'I', 2], ['Volume Médio Faturado de Esgoto', 'volME', 'I', 2], ['Tarifa Média de Água (m³)', 'tarA', 'I', 2], ['Tarifa Média de Esgoto (m³)', 'tarE', 'I', 2], ['', null, 'B'],
+  ['Cancelamento', 'canc', 'T', 0], ['Faturamento Líquido c/ Reajuste', 'liq', 'T', 0]
 ];
+const MES_EXT = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 /* linhas do quadro para o mês, com ou sem Visão Auditoria (a tela não muda) */
 function quadroLinhas(m, aud) {
   const antes = S.aud; S.aud = aud;
@@ -1832,7 +1833,7 @@ function quadroLinhas(m, aud) {
   try {
     const out = [];
     QUADRO.forEach(([lab, key, est, dec]) => {
-      if (est === 'B') { out.push({ lab: '', est }); return; }
+      if (est === 'B') { if (out.length && out[out.length - 1].est !== 'B') out.push({ lab: '', est }); return; }
       const p = pair(key, [m]), o = has(p.b) ? p.b : 0, r = has(p.a) ? p.a : 0;
       if (est === 'D?' && !o && !r) return;                                            // aberturas eventuais só com valor
       out.push({ lab, est: est.replace('?', ''), dec, o, r, dif: r - o, pc: o ? r / o - 1 : null });
@@ -1840,44 +1841,65 @@ function quadroLinhas(m, aud) {
     return out;
   } finally { S.aud = antes; }
 }
+/* textos do quadro: título, cabeçalho e células já formatadas (mesmo layout no PNG e na tabela copiada) */
+function quadroFmt(m, aud) {
+  const sup = S.sup === 'LAGOS' ? 'INTERIOR' : (S.sup || '—'), mes = MES_EXT[+m.slice(5) - 1] + '/' + m.slice(0, 4);
+  const titulo = 'DRE — ' + sup + ' — ' + mes + (aud ? ' — Visão Auditoria' : '');
+  const cab = [['Rubrica'], ['Realizado', mes], ['Orçado', rfLbl()], ['Dif', 'Realizado − Orçado'], ['Δ %', 'vs ' + rfLbl()]];
+  const n = (v, d) => Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const linhas = quadroLinhas(m, aud).map(l => {
+    if (l.est === 'B') return l;
+    const moeda = l.est !== 'I', zero = v => Math.abs(v) < 0.5 / Math.pow(10, l.dec);
+    const val = v => zero(v) ? (moeda ? 'R$ 0' : '-') : moeda ? 'R$ ' + (v < 0 ? '(' + n(v, l.dec) + ')' : n(v, l.dec)) : (v < 0 ? '-' : '') + n(v, l.dec);
+    const pct = l.pc == null ? '-' : (l.pc < 0 ? '-' : '') + n(l.pc * 100, 1) + '%';
+    return Object.assign({}, l, { cel: [val(l.r), val(l.o), val(l.dif), pct], neg: [false, false, !zero(l.dif) && l.dif < 0, l.pc != null && l.pc < -0.0005], bold: l.est === 'T' || l.est === 'S' });
+  });
+  return { titulo, cab, linhas };
+}
+const QCOR = { cab: '#13283f', linha: '#e3e7eb', negF: '#ffc7ce', negT: '#9c0006', txt: '#1b1b1b' };
 function quadroCanvas(m, aud) {
-  const L = quadroLinhas(m, aud), esc2 = 2, W = [480, 180, 180, 190, 170], H = 32, HH = 34;
-  const cv = document.createElement('canvas'), tw = W.reduce((a, b) => a + b, 0), th = HH + L.length * H;
-  cv.width = tw * esc2; cv.height = th * esc2; const c = cv.getContext('2d'); c.scale(esc2, esc2);
-  const F = (peso, it) => `${it ? 'italic ' : ''}${peso} 17px "Aptos","Segoe UI",Calibri,Arial,sans-serif`;
-  const n = (v, d) => v == null ? '' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
-  c.fillStyle = '#fff'; c.fillRect(0, 0, tw, th);
-  c.fillStyle = '#0f2742'; c.fillRect(0, 0, tw, HH);
-  const cab = ['DRE', '01/' + m.slice(5) + '/' + m.slice(0, 4), 'Orçado', 'Dif', '%'];
-  c.fillStyle = '#fff'; c.font = F('bold'); c.textBaseline = 'middle'; c.textAlign = 'center';
-  let x = 0; cab.forEach((t, i) => { c.fillText(t, x + W[i] / 2, HH / 2 + 1); x += W[i]; });
-  L.forEach((l, i) => {
-    const y = HH + i * H, cy = y + H / 2 + 1;
-    c.strokeStyle = '#e3e7eb'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, y + H - 0.5); c.lineTo(tw, y + H - 0.5); c.stroke();
-    if (l.est === 'B') { c.fillStyle = '#000'; c.font = F('bold'); c.textAlign = 'center'; return; }
-    const bold = l.est === 'T' || l.est === 'S', it = l.est === 'S';
-    c.fillStyle = '#000'; c.font = F(bold ? 'bold' : 'normal', it); c.textAlign = l.est === 'D' ? 'right' : 'left';
-    c.fillText(l.lab, l.est === 'D' ? W[0] - 14 : 6, cy);
-    const cel = (txt, col, neg, negrito, itx) => {
-      const x0 = W.slice(0, col).reduce((a, b) => a + b, 0);
-      if (neg) { c.fillStyle = '#ffc7ce'; c.fillRect(x0 + 1, y + 1, W[col] - 2, H - 2); }
-      c.fillStyle = neg ? '#9c0006' : '#000'; c.font = F(negrito ? 'bold' : 'normal', itx); c.textAlign = 'center'; c.fillText(txt, x0 + W[col] / 2, cy);
-    };
-    cel(n(l.r, l.dec), 1, false, bold, it); cel(n(l.o, l.dec), 2, false, bold, it);
-    cel(n(l.dif, l.dec), 3, l.dif < -0.5 / Math.pow(10, l.dec), true); cel(l.pc == null ? '' : n(l.pc * 100, 2) + '%', 4, l.pc != null && l.pc < 0, true);
+  const Q = quadroFmt(m, aud), esc2 = 2, W = [400, 190, 190, 200, 160], H = 30, HB = 14, HT = 44, HH = 58;
+  const tw = W.reduce((a, b) => a + b, 0), th = HT + HH + Q.linhas.reduce((t, l) => t + (l.est === 'B' ? HB : H), 0) + 2;
+  const cv = document.createElement('canvas'); cv.width = tw * esc2; cv.height = th * esc2; const c = cv.getContext('2d'); c.scale(esc2, esc2);
+  const F = (peso, px) => `${peso} ${px || 16}px "Aptos","Segoe UI",Calibri,Arial,sans-serif`;
+  c.fillStyle = '#fff'; c.fillRect(0, 0, tw, th); c.textBaseline = 'middle';
+  c.fillStyle = QCOR.txt; c.font = F('600', 21); c.textAlign = 'left'; c.fillText(Q.titulo, 4, HT / 2);
+  c.fillStyle = QCOR.cab; c.fillRect(0, HT, tw, HH);
+  let x = 0; c.fillStyle = '#fff'; c.font = F('600', 19); c.textAlign = 'center';
+  Q.cab.forEach((t, i) => {
+    if (t.length === 1) c.fillText(t[0], x + W[i] / 2, HT + HH / 2 + 1); else { c.fillText(t[0], x + W[i] / 2, HT + HH / 2 - 10); c.fillText(t[1], x + W[i] / 2, HT + HH / 2 + 12); }
+    if (i) { c.fillStyle = '#ffffff'; c.fillRect(x - 1, HT, 2, HH); c.fillStyle = '#fff'; }
+    x += W[i];
+  });
+  let y = HT + HH;
+  Q.linhas.forEach(l => {
+    const h = l.est === 'B' ? HB : H;
+    if (l.est !== 'B') {
+      const cy = y + h / 2 + 1;
+      c.fillStyle = QCOR.txt; c.font = F(l.bold ? 'bold' : 'normal', 15); c.textAlign = 'left'; c.fillText(l.lab, 8, cy);
+      let x0 = W[0];
+      l.cel.forEach((t, j) => {
+        const w = W[j + 1];
+        if (l.neg[j]) { c.fillStyle = QCOR.negF; c.fillRect(x0 + 1, y + 1, w - 2, h - 2); }
+        c.fillStyle = l.neg[j] ? QCOR.negT : QCOR.txt; c.font = F(l.bold ? 'bold' : 'normal', 15); c.textAlign = 'right'; c.fillText(t, x0 + w - 8, cy);
+        x0 += w;
+      });
+    }
+    c.fillStyle = QCOR.linha; c.fillRect(0, y + h - 1, tw, 1);
+    y += h;
   });
   return cv;
 }
 /* versão em tabela HTML (para colar no Excel/PowerPoint mantendo a formatação) */
 function quadroHtml(m, aud) {
-  const L = quadroLinhas(m, aud), n = (v, d) => v == null ? '' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
-  const td = (t, st) => `<td style="font-family:Aptos,Calibri,Arial;font-size:12pt;padding:3px 8px;border-bottom:1px solid #e3e7eb;${st}">${t}</td>`;
-  let h = '<table style="border-collapse:collapse"><tr>' + ['DRE', '01/' + m.slice(5) + '/' + m.slice(0, 4), 'Orçado', 'Dif', '%'].map(t => `<th style="background:#0f2742;color:#fff;font-family:Aptos,Calibri,Arial;font-size:12pt;padding:4px 10px">${t}</th>`).join('') + '</tr>';
-  L.forEach(l => {
-    if (l.est === 'B') { h += '<tr>' + td('', '') + td('', '') + td('', '') + td('', '') + td('', '') + '</tr>'; return; }
-    const b = l.est === 'T' || l.est === 'S' ? 'font-weight:bold;' : '', i = l.est === 'S' ? 'font-style:italic;' : '', neg = 'background:#ffc7ce;color:#9c0006;';
-    h += '<tr>' + td(esc(l.lab), b + i + (l.est === 'D' ? 'text-align:right;' : '')) + td(n(l.r, l.dec), b + i + 'text-align:center') + td(n(l.o, l.dec), b + i + 'text-align:center')
-      + td(n(l.dif, l.dec), 'font-weight:bold;text-align:center;' + (l.dif < -0.5 / Math.pow(10, l.dec) ? neg : '')) + td(l.pc == null ? '' : n(l.pc * 100, 2) + '%', 'font-weight:bold;text-align:center;' + (l.pc != null && l.pc < 0 ? neg : '')) + '</tr>';
+  const Q = quadroFmt(m, aud), fam = 'font-family:Aptos,Calibri,Arial;';
+  const td = (t, st) => `<td style="${fam}font-size:11pt;padding:3px 8px;border-bottom:1px solid ${QCOR.linha};${st}">${t}</td>`;
+  let h = `<table style="border-collapse:collapse"><tr><td colspan="5" style="${fam}font-size:14pt;font-weight:600;padding:4px 2px">${esc(Q.titulo)}</td></tr><tr>`
+    + Q.cab.map((t, i) => `<th style="background:${QCOR.cab};color:#fff;${fam}font-size:12pt;font-weight:600;padding:5px 12px;text-align:center;${i ? 'border-left:2px solid #fff;' : ''}">${t.map(esc).join('<br>')}</th>`).join('') + '</tr>';
+  Q.linhas.forEach(l => {
+    if (l.est === 'B') { h += `<tr style="height:8px">${'<td style="border-bottom:1px solid ' + QCOR.linha + ';font-size:4pt">&nbsp;</td>'.repeat(5)}</tr>`; return; }
+    const b = l.bold ? 'font-weight:bold;' : '';
+    h += '<tr>' + td(esc(l.lab), b + 'text-align:left') + l.cel.map((t, j) => td(esc(t), b + 'text-align:right;white-space:nowrap;' + (l.neg[j] ? `background:${QCOR.negF};color:${QCOR.negT};` : ''))).join('') + '</tr>';
   });
   return h + '</table>';
 }
@@ -1890,7 +1912,7 @@ function quadroPainelHtml() {
       <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="minibtn" type="button" data-qcopy="${aud}">Copiar imagem</button><button class="minibtn" type="button" data-qtab="${aud}">Copiar tabela</button><button class="minibtn primario" type="button" data-qpng="${aud}" style="background:#0d5f98;color:#fff;border-color:#0d5f98">Baixar PNG</button></span></div>
       <div id="quadroImg${aud}" style="border:1px solid var(--line);border-radius:6px;overflow:auto;background:#fff"></div></div>`;
   return `<div class="panel" style="margin-bottom:16px"><h2>Quadro para apresentação</h2>
-    <div class="hint">Formato DRE | mês (realizado) | Orçado | Dif | %, da superintendência selecionada (${esc(S.sup || '—')}) e do orçado ${esc(rfLbl())}. “Copiar imagem” cola direto no PowerPoint; “Copiar tabela” cola como tabela editável (Excel ou PowerPoint).</div>
+    <div class="hint">Formato Rubrica | Realizado | Orçado | Dif | Δ %, da superintendência selecionada (${esc(S.sup || '—')}) e do orçado ${esc(rfLbl())}. “Copiar imagem” cola direto no PowerPoint; “Copiar tabela” cola como tabela editável (Excel ou PowerPoint).</div>
     <div class="filterbar" style="padding-bottom:10px"><span class="lbl">Mês</span><select id="quadroYm">${meses.map(x => `<option value="${x}" ${x === S.quadro.ym ? 'selected' : ''}>${mlabel(x)}</option>`).join('')}</select><span class="hint" id="quadroMsg" style="margin:0"></span></div>
     <div style="display:flex;gap:18px;flex-wrap:wrap">${bloco(0, 'Visão Auditoria: Não')}${bloco(1, 'Visão Auditoria: Sim (' + esc(sit) + ')')}</div></div>`;
 }
@@ -1908,7 +1930,7 @@ function bindQuadro() {
       .then(() => msg('Imagem copiada — cole na apresentação (Ctrl+V).')).catch(() => msg('Não foi possível copiar a imagem — use “Baixar PNG”.'));
   });
   $$('[data-qtab]').forEach(b => b.onclick = () => {
-    const a = +b.dataset.qtab, html = quadroHtml(m, !!a), txt = quadroLinhas(m, !!a).map(l => l.est === 'B' ? '' : [l.lab, l.r, l.o, l.dif, l.pc == null ? '' : l.pc].join('\t')).join('\n');
+    const a = +b.dataset.qtab, html = quadroHtml(m, !!a), txt = quadroFmt(m, !!a).linhas.map(l => l.est === 'B' ? '' : [l.lab].concat(l.cel).join('\t')).join('\n');
     const ok = () => msg('Tabela copiada — cole no Excel ou no PowerPoint (Ctrl+V).');
     if (navigator.clipboard && window.ClipboardItem) navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([txt], { type: 'text/plain' }) })]).then(ok).catch(() => fallback());
     else fallback();
