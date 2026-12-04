@@ -425,8 +425,8 @@ const CONFIG = {
   }
 };
 
-const VERSAO_BOOK = 'V29';                                    // versão exibida ao lado do título — aumentar a cada alteração publicada (V2, V3…)
-const VERSAO = VERSAO_BOOK + ' · build 2026.12.04-c';
+const VERSAO_BOOK = 'V30';                                    // versão exibida ao lado do título — aumentar a cada alteração publicada (V2, V3…)
+const VERSAO = VERSAO_BOOK + ' · build 2026.12.04-d';
 /* ---------- progresso e detalhes (log) ---------- */
 const LOG = []; const CTX = { etapa: '', arquivo: '', linha: 0 };
 function log(msg, nivel) {
@@ -847,36 +847,68 @@ function rfLabel(name) {
   const m = /RF\s*0?(\d)\s*T\s*(\d{2})/i.exec(name);
   return m ? 'RF' + m[1] + 'T' + m[2] : name.replace(/\.xlsx$/i, '');
 }
+/* coluna "Abertura DRE" do RF: liga um projeto às aberturas da indireta.
+   Ex.: "CORTE 75% RELIGAÇÃO 25%" → 75% do valor em Corte e 25% em Religação; "SANÇÃO" → 100% em Sanções */
+const ABERTURA_COLS = ['ABERTURA DRE', 'ABERTURA', 'LIGACAO', 'LIGACAO DRE', 'RUBRICA DRE', 'MAPEAMENTO', 'DRE'];
+const ABERTURA_NOMES = { 'LIGACAO NOVA': 'F_Ligações de Água', 'LIGACOES NOVAS': 'F_Ligações de Água', 'LN': 'F_Ligações de Água' };
+function parseAbertura(txt) {
+  const out = [], erros = [];
+  norm(txt).split(/;|\+|\/|(?<=%)/).map(x => x.trim()).filter(Boolean).forEach(parte => {
+    const m = /^(.*?)\s*(\d+(?:[.,]\d+)?)\s*%$/.exec(parte), nome = (m ? m[1] : parte).trim(), pct = m ? parseFloat(m[2].replace(',', '.')) / 100 : 1;
+    const campo = ABERTURA_NOMES[nome] || RUBRICAS[nome];
+    if (campo && /^F_|^E_/.test(campo)) out.push([campo, pct]); else erros.push(parte);
+  });
+  return { out, erros };
+}
 async function ingestPainel(file) {
   const label = rfLabel(file.name);
-  let hdr = null, pulos = 0; const bySup = new Map();
-  const diag = { file: file.name, label, mapeadas: [], naoMapeadas: new Set(), meses: new Set(), linhas: 0 };
+  let hdr = null, pulos = 0, cSup = 0, cRub = 1, cAb = -1; const bySup = new Map(), proj = new Map();
+  const supArquivo = /LESTE/i.test(file.name) ? 'LESTE' : /LAGOS|INTERIOR/i.test(file.name) ? 'LAGOS' : 'SEM SUP';
+  const diag = { file: file.name, label, mapeadas: [], naoMapeadas: new Set(), meses: new Set(), linhas: 0, aberturas: [], aberturaErros: new Set() };
   await readXlsx(file, r => {
     if (!hdr) {
-      hdr = []; r.forEach((h, i) => { if (i >= 2) { const ym = parseMonth(h); if (ym) hdr[i] = ym; } });
+      const H = r.map(h => h == null ? '' : norm(h));
+      cSup = H.indexOf('SUP'); if (cSup < 0) cSup = H.indexOf('SUPERINTENDENCIA');
+      cRub = H.indexOf('RUBRICA'); cAb = H.findIndex(h => ABERTURA_COLS.includes(h));
+      if (cRub < 0) cRub = cSup >= 0 ? cSup + 1 : 1;
+      if (cSup < 0 && cRub > 0 && cAb !== 0 && !H.includes('RUBRICA')) cSup = 0;   // modelo antigo: Sup | Rubrica | meses
+      hdr = []; r.forEach((h, i) => { if (i !== cSup && i !== cRub && i !== cAb) { const ym = parseMonth(h); if (ym) hdr[i] = ym; } });
       if (!hdr.some(Boolean)) { hdr = null; if (++pulos < HDR_MAX) return true; throw new Error('Painel ' + file.name + ': nenhuma coluna de mês reconhecida'); }
+      if (cSup < 0) log('  ' + file.name + ': sem coluna Sup — usando ' + supArquivo + ' (nome do arquivo)', supArquivo === 'SEM SUP' ? 'aviso' : undefined);
+      if (cAb >= 0) log('  ' + file.name + ': coluna "' + r[cAb] + '" liga os projetos às aberturas da indireta');
       return true;
     }
     diag.linhas++;
-    const sup = normSup(r[0]); const rub = rubKey(r[1]); const campo = RUBRICAS[rub];
-    if (!campo) { diag.naoMapeadas.add(String(r[1])); return true; }
+    const sup = cSup >= 0 ? normSup(r[cSup]) : supArquivo;
+    const meses = (fn) => hdr.forEach((ym, i) => { if (!ym) return; const v = r[i]; if (typeof v !== 'number') return; fn(ym, v); diag.meses.add(ym); });
+    // projeto ligado a uma ou mais aberturas da indireta (soma de todos os projetos com a mesma abertura)
+    if (cAb >= 0 && r[cAb] != null && String(r[cAb]).trim()) {
+      const { out, erros } = parseAbertura(r[cAb]); erros.forEach(x => diag.aberturaErros.add(x + ' (' + r[cRub] + ')'));
+      if (out.length) {
+        let ps = proj.get(sup); if (!ps) { ps = new Map(); proj.set(sup, ps); }
+        meses((ym, v) => { let o = ps.get(ym); if (!o) { o = {}; ps.set(ym, o); } out.forEach(([campo, pct]) => o[campo] = (o[campo] || 0) + v * pct); });
+        diag.aberturas.push(sup + ' · ' + String(r[cRub]).trim() + ' → ' + out.map(([c, p]) => c.slice(2) + ' ' + Math.round(p * 100) + '%').join(' + '));
+        return true;
+      }
+    }
+    const rub = rubKey(r[cRub]); const campo = RUBRICAS[rub];
+    if (!campo) { if (r[cRub] != null) diag.naoMapeadas.add(String(r[cRub])); return true; }
     let mm = bySup.get(sup); if (!mm) { mm = new Map(); bySup.set(sup, mm); }
     let any = false;
-    hdr.forEach((ym, i) => {
-      if (!ym) return; const v = r[i]; if (typeof v !== 'number') return;
-      let o = mm.get(ym); if (!o) { o = {}; mm.set(ym, o); }
-      if (o[campo] === undefined) { o[campo] = v; any = true; }         // primeira ocorrência prevalece
-      diag.meses.add(ym);
-    });
-    if (any) diag.mapeadas.push(sup + ' · ' + r[1] + ' → ' + campo);
+    meses((ym, v) => { let o = mm.get(ym); if (!o) { o = {}; mm.set(ym, o); } if (o[campo] === undefined) { o[campo] = v; any = true; } });   // primeira ocorrência prevalece
+    if (any) diag.mapeadas.push(sup + ' · ' + r[cRub] + ' → ' + campo);
     return true;
   });
+  // aberturas vindas dos projetos substituem a linha de mesmo nome, se houver
+  proj.forEach((ps, sup) => { let mm = bySup.get(sup); if (!mm) { mm = new Map(); bySup.set(sup, mm); }
+    ps.forEach((o, ym) => { let d = mm.get(ym); if (!d) { d = {}; mm.set(ym, d); } Object.assign(d, o); }); });
+  if (diag.aberturaErros.size) log('  ' + file.name + ': abertura não reconhecida — ' + Array.from(diag.aberturaErros).slice(0, 8).join(' · ') + ' (use CORTE, RELIGAÇÃO, SANÇÃO, LIGAÇÃO NOVA)', 'aviso');
   // vários arquivos do mesmo orçado (ex.: um por superintendência): junta por Sup; a mesma Sup em dois arquivos → o mais recente (lido por último)
   const ant = D.rf[label], tudo = ant ? ant.bySup : new Map();
   bySup.forEach((mm, sup) => { if (tudo.has(sup)) log('  orçado ' + label + ': ' + sup + ' também está em ' + ant.file + ' — prevalece ' + file.name, 'aviso'); tudo.set(sup, mm); });
   const meses = new Set(); tudo.forEach(mm => mm.forEach((o, ym) => meses.add(ym)));
   D.rf[label] = { label, bySup: tudo, meses: Array.from(meses).sort(), file: ant ? ant.file + ' + ' + file.name : file.name };
-  if (ant && D.diag['rf_' + label]) { const d0 = D.diag['rf_' + label]; diag.mapeadas = d0.mapeadas.concat(diag.mapeadas); d0.naoMapeadas.forEach(x => diag.naoMapeadas.add(x)); d0.meses.forEach(x => diag.meses.add(x)); diag.linhas += d0.linhas; diag.file = D.rf[label].file; }
+  if (ant && D.diag['rf_' + label]) { const d0 = D.diag['rf_' + label]; diag.mapeadas = d0.mapeadas.concat(diag.mapeadas); d0.naoMapeadas.forEach(x => diag.naoMapeadas.add(x)); diag.aberturas = (d0.aberturas || []).concat(diag.aberturas); d0.meses.forEach(x => diag.meses.add(x)); diag.linhas += d0.linhas; diag.file = D.rf[label].file; }
   D.diag['rf_' + label] = diag;
 }
 
@@ -2008,6 +2040,7 @@ function renderDados() {
       <tr><td>Superintendências</td><td>${Array.from(r.bySup.keys()).join(', ') || '—'}</td></tr>
       <tr><td>Meses com valor</td><td>${r.meses.length ? mlabel(r.meses[0]) + ' a ' + mlabel(r.meses[r.meses.length - 1]) + ' (' + r.meses.length + ')' : '<span class="tag bad">nenhum mês com valores</span>'}</td></tr>
       <tr><td>Rubricas reconhecidas</td><td>${dg.mapeadas.length ? dg.mapeadas.length + ' linhas com valor' : '<span class="tag bad">nenhuma com valor</span>'}</td></tr>
+      <tr><td>Projetos ligados às aberturas (coluna Abertura DRE)</td><td>${(dg.aberturas || []).length ? dg.aberturas.slice(0, 40).map(x => '<span class="tag">' + esc(x) + '</span>').join(' ') : 'nenhum'}</td></tr>
       <tr><td>Rubricas não utilizadas</td><td>${Array.from(dg.naoMapeadas).slice(0, 40).map(x => '<span class="tag">' + esc(x) + '</span>').join(' ') || 'nenhuma'}</td></tr>
       </tbody></table></div>`;
   });
