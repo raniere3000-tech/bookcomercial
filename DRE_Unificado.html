@@ -156,6 +156,11 @@ th.fut{background:#fff4de;color:#9a6a0a}
 .filterbar select{font-size:12.5px;padding:6px 8px;border-radius:8px;border:1px solid #cfdbe5;background:#fff}
 .toggle-btn{cursor:pointer;color:var(--blue);font-weight:800;margin-right:6px;display:inline-block;width:16px;text-align:center}
 table.hist th{background:var(--navy);color:#fff}
+/* superintendência LESTE: cabeçalhos em ciano (mesma cor da etiqueta LESTE) */
+body.sup-leste .top{background:linear-gradient(120deg,#0e7482,#16a5b8)}
+body.sup-leste th.gm,body.sup-leste table.hist th,body.sup-leste tr.sectionrow td{background:#16a5b8}
+body.sup-leste th.ga,body.sup-leste table.hist th.col-total{background:#0e7482}
+body.sup-leste table.hist thead th:first-child{background:#118a9b}
 #historico .tablewrap{max-height:calc(100vh - 230px);border:1px solid var(--line);border-radius:6px}
 table.hist{min-width:0;width:auto;font-size:calc(11px * var(--hz,1))}
 table.hist th,table.hist td{padding:calc(3px * var(--hz,1)) calc(7px * var(--hz,1))}
@@ -420,8 +425,8 @@ const CONFIG = {
   }
 };
 
-const VERSAO_BOOK = 'V27';                                    // versão exibida ao lado do título — aumentar a cada alteração publicada (V2, V3…)
-const VERSAO = VERSAO_BOOK + ' · build 2026.12.04-a';
+const VERSAO_BOOK = 'V28';                                    // versão exibida ao lado do título — aumentar a cada alteração publicada (V2, V3…)
+const VERSAO = VERSAO_BOOK + ' · build 2026.12.04-b';
 /* ---------- progresso e detalhes (log) ---------- */
 const LOG = []; const CTX = { etapa: '', arquivo: '', linha: 0 };
 function log(msg, nivel) {
@@ -1096,10 +1101,10 @@ function dreSpec(sel) {
     vazio: !body.length,
     tabela: fs => ({
       head: [[{ content: 'Descrição', rowSpan: 2 }, { content: mn, colSpan: nc }, { content: ac.titulo, colSpan: nc }], sub.concat(sub)], body,
-      headStyles: { fillColor: [18, 54, 101], textColor: 255, halign: 'center', fontStyle: 'bold' },
+      headStyles: { fillColor: corCab().a, textColor: 255, halign: 'center', fontStyle: 'bold' },
       columnStyles: { 0: { halign: 'left', cellWidth: fs * (so ? 12 : 9.5) } },
       didParseCell: d => {
-        if (d.section === 'head' && d.row.index === 0 && d.column.index >= nc + 1) d.cell.styles.fillColor = [11, 41, 80];
+        if (d.section === 'head' && d.row.index === 0 && d.column.index >= nc + 1) d.cell.styles.fillColor = corCab().b;
         if (d.section !== 'body') return;
         const est = estilos[d.row.index]; d.cell.styles.fillColor = CORES[est] || [255, 255, 255];
         if (est === 'top' || est === 'sec' || est === 'sub' || est === 'dest') d.cell.styles.fontStyle = 'bold';
@@ -1572,11 +1577,11 @@ function histSpec(ids) {
     vazio: !body.length,
     tabela: fs => ({
       head, body,
-      headStyles: { fillColor: [18, 54, 101], textColor: 255, halign: 'right', fontStyle: 'bold' },
+      headStyles: { fillColor: corCab().a, textColor: 255, halign: 'right', fontStyle: 'bold' },
       columnStyles: { 0: { halign: 'left', cellWidth: fs * 9 } },
       didParseCell: d => {
-        if (d.section === 'head' && d.column.index === 0) { d.cell.styles.fillColor = [31, 95, 127]; d.cell.styles.halign = 'center'; }
-        if (d.section === 'head' && d.column.index === nCol - 1) d.cell.styles.fillColor = [11, 41, 80];
+        if (d.section === 'head' && d.column.index === 0) { d.cell.styles.fillColor = corCab().c; d.cell.styles.halign = 'center'; }
+        if (d.section === 'head' && d.column.index === nCol - 1) d.cell.styles.fillColor = corCab().b;
         if (d.section !== 'body') return;
         const est = estilos[d.row.index]; d.cell.styles.fillColor = CORES[est] || [255, 255, 255];
         if (est === 'sec' || est === 'sub' || est === 'dest') d.cell.styles.fontStyle = 'bold';
@@ -1856,7 +1861,9 @@ function quadroFmt(m, aud) {
   });
   return { titulo, cab, linhas };
 }
-const QCOR = { cab: '#13283f', linha: '#e3e7eb', negF: '#ffc7ce', negT: '#9c0006', txt: '#1b1b1b' };
+/* cores do cabeçalho conforme a superintendência: LESTE em ciano, demais em azul-marinho */
+const corCab = () => S.sup === 'LESTE' ? { a: [22, 165, 184], b: [14, 116, 130], c: [17, 138, 155], hex: '#16a5b8' } : { a: [18, 54, 101], b: [11, 41, 80], c: [31, 95, 127], hex: '#13283f' };
+const QCOR = { get cab() { return corCab().hex; }, linha: '#e3e7eb', negF: '#ffc7ce', negT: '#9c0006', txt: '#1b1b1b' };
 function quadroCanvas(m, aud) {
   const Q = quadroFmt(m, aud), esc2 = 2, W = [400, 190, 190, 200, 160], H = 30, HB = 14, HT = 44, HH = 58;
   const tw = W.reduce((a, b) => a + b, 0), th = HT + HH + Q.linhas.reduce((t, l) => t + (l.est === 'B' ? HB : H), 0) + 2;
@@ -2042,7 +2049,7 @@ function renderAll() {
   else if (t === 'drivers') renderDrivers(); else if (t === 'caixa') renderCaixa(); else if (t === 'historico') renderHistorico();
   else if (t === 'rf') renderRF(); else if (t === 'dados') renderDados();
 }
-function fullRender() { buildHeader(); renderAll(); }
+function fullRender() { document.body.classList.toggle('sup-leste', S.sup === 'LESTE'); buildHeader(); renderAll(); }
 
 $$('.tab').forEach(b => b.onclick = () => {
   $$('.tab,.page').forEach(x => x.classList.remove('active')); b.classList.add('active');
