@@ -425,8 +425,8 @@ const CONFIG = {
   }
 };
 
-const VERSAO_BOOK = 'V30';                                    // versão exibida ao lado do título — aumentar a cada alteração publicada (V2, V3…)
-const VERSAO = VERSAO_BOOK + ' · build 2026.12.04-d';
+const VERSAO_BOOK = 'V31';                                    // versão exibida ao lado do título — aumentar a cada alteração publicada (V2, V3…)
+const VERSAO = VERSAO_BOOK + ' · build 2026.12.04-e';
 /* ---------- progresso e detalhes (log) ---------- */
 const LOG = []; const CTX = { etapa: '', arquivo: '', linha: 0 };
 function log(msg, nivel) {
@@ -1932,14 +1932,22 @@ function quadroCanvas(m, aud) {
 }
 /* versão em tabela HTML (para colar no Excel/PowerPoint mantendo a formatação) */
 function quadroHtml(m, aud) {
-  const Q = quadroFmt(m, aud), fam = 'font-family:Aptos,Calibri,Arial;';
-  const td = (t, st) => `<td style="${fam}font-size:11pt;padding:3px 8px;border-bottom:1px solid ${QCOR.linha};${st}">${t}</td>`;
-  let h = `<table style="border-collapse:collapse"><tr><td colspan="5" style="${fam}font-size:14pt;font-weight:600;padding:4px 2px">${esc(Q.titulo)}</td></tr><tr>`
-    + Q.cab.map((t, i) => `<th style="background:${QCOR.cab};color:#fff;${fam}font-size:12pt;font-weight:600;padding:5px 12px;text-align:center;${i ? 'border-left:2px solid #fff;' : ''}">${t.map(esc).join('<br>')}</th>`).join('') + '</tr>';
+  // bordas dos quatro lados sempre explícitas: sem isso o PowerPoint/Word coloca a borda preta padrão
+  const Q = quadroFmt(m, aud), fam = 'font-family:Aptos,Calibri,Arial;', W = [230, 115, 115, 135, 85];
+  const bd = `border-top:none;border-left:none;border-right:none;border-bottom:.75pt solid ${QCOR.linha};`;
+  // atributos HTML (align, bgcolor, nowrap, <b>, <font>) repetem o CSS para programas que ignoram o style
+  const td = (t, j, st, o = {}) => `<td width="${W[j]}" nowrap align="${o.al || 'left'}"${o.bg ? ` bgcolor="${o.bg}"` : ''} style="width:${W[j]}pt;${fam}font-size:11pt;padding:2pt 6pt;white-space:nowrap;${bd}${st}">${o.cor ? `<font color="${o.cor}">` : ''}${o.b ? '<b>' + t + '</b>' : t}${o.cor ? '</font>' : ''}</td>`;
+  let h = `<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;border:none">`
+    + `<tr><td colspan="5" nowrap style="${fam}font-size:14pt;font-weight:600;padding:3pt 2pt;border:none;white-space:nowrap">${'<b>' + esc(Q.titulo) + '</b>'}</td></tr><tr>`
+    + Q.cab.map((t, i) => `<td width="${W[i]}" align="center" bgcolor="${QCOR.cab}" style="width:${W[i]}pt;background:${QCOR.cab};color:#fff;${fam}font-size:11pt;font-weight:bold;padding:3pt 6pt;text-align:center;vertical-align:middle;border-top:none;border-bottom:none;border-left:${i ? '1.5pt solid #fff' : 'none'};border-right:none"><font color="#ffffff"><b>${t.map(esc).join('<br>')}</b></font></td>`).join('') + '</tr>';
   Q.linhas.forEach(l => {
-    if (l.est === 'B') { h += `<tr style="height:8px">${'<td style="border-bottom:1px solid ' + QCOR.linha + ';font-size:4pt">&nbsp;</td>'.repeat(5)}</tr>`; return; }
+    if (l.est === 'B') {   // espaço entre grupos: linha baixa, sem texto visível e só com a linha de baixo
+      h += '<tr style="height:6pt;mso-height-rule:exactly">' + W.map(w => `<td width="${w}" style="width:${w}pt;height:6pt;padding:0;font-size:1pt;line-height:1pt;mso-line-height-rule:exactly;${bd}">&nbsp;</td>`).join('') + '</tr>';
+      return;
+    }
     const b = l.bold ? 'font-weight:bold;' : '';
-    h += '<tr>' + td(esc(l.lab), b + 'text-align:left') + l.cel.map((t, j) => td(esc(t), b + 'text-align:right;white-space:nowrap;' + (l.neg[j] ? `background:${QCOR.negF};color:${QCOR.negT};` : ''))).join('') + '</tr>';
+    h += '<tr>' + td(esc(l.lab), 0, b + 'text-align:left', { b: l.bold }) + l.cel.map((t, j) => td(esc(t), j + 1, b + 'text-align:right;' + (l.neg[j] ? `background:${QCOR.negF};color:${QCOR.negT};` : ''),
+      { al: 'right', b: l.bold, bg: l.neg[j] ? QCOR.negF : '', cor: l.neg[j] ? QCOR.negT : '' })).join('') + '</tr>';
   });
   return h + '</table>';
 }
