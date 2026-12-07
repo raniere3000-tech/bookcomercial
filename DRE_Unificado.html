@@ -425,8 +425,8 @@ const CONFIG = {
   }
 };
 
-const VERSAO_BOOK = 'V31';                                    // versão exibida ao lado do título — aumentar a cada alteração publicada (V2, V3…)
-const VERSAO = VERSAO_BOOK + ' · build 2026.12.04-e';
+const VERSAO_BOOK = 'V32';                                    // versão exibida ao lado do título — aumentar a cada alteração publicada (V2, V3…)
+const VERSAO = VERSAO_BOOK + ' · build 2026.12.07-a';
 /* ---------- progresso e detalhes (log) ---------- */
 const LOG = []; const CTX = { etapa: '', arquivo: '', linha: 0 };
 function log(msg, nivel) {
@@ -830,6 +830,7 @@ const RUBRICAS = {                       // nome normalizado (sem código/prefix
   'FAT. BRUTO DE AGUA - DIRETO': 'dA', 'FAT. BRUTO DE ESGOTO - DIRETO': 'dE',
   'FAT. BRUTO DE AGUA - INDIRETO': 'iA', 'FAT. BRUTO DE ESGOTO - INDIRETO': 'iE',
   'CANCELAMENTO': 'canc', 'CANCELAMENTOS': 'canc', 'FATURAMENTO BRUTO': 'bruto', 'FATURAMENTO LIQUIDO': 'liq',
+  'FAT. BRUTO - MARGEM ATIVO INTANGIVEL': 'mai', 'MARGEM ATIVO INTANGIVEL': 'mai',   // só orçado
   'FATURAMENTO CUT-OFF': 'cutoff', 'CUT-OFF': 'cutoff', 'ARRECADACAO': 'arrec',
   'ECONOMIAS DE AGUA FATURADAS': 'ecoA', 'ECONOMIAS DE AGUA - FATURADAS': 'ecoA',
   'ECONOMIAS DE ESGOTO FATURADAS': 'ecoE', 'ECONOMIAS DE ESGOTO - FATURADAS': 'ecoE',
@@ -1306,7 +1307,7 @@ function renderCaixa() {
    ABA: Orçado RF
    ===================================================================== */
 const RF_INDS = [['Faturamento Bruto', 'bruto', 0], ['Faturamento Direto', 'direto', 0], ['Diretas Água', 'dA', 0], ['Diretas Esgoto', 'dE', 0],
-  ['Faturamento Indireto', 'indireto', 0], ['Indiretas Água', 'iA', 0], ['Indiretas Esgoto', 'iE', 0], ['Cancelamentos', 'canc', 0],
+  ['Faturamento Indireto', 'indireto', 0], ['Indiretas Água', 'iA', 0], ['Indiretas Esgoto', 'iE', 0], ['Fat. Bruto - Margem Ativo Intangível', 'mai', 0], ['Cancelamentos', 'canc', 0],
   ['Faturamento Líquido', 'liq', 0], ['Cut-Off', 'cutoff', 0], ['Arrecadação', 'arrec', 0], ['Economias Água', 'ecoA', 0], ['Economias Esgoto', 'ecoE', 0],
   ['Volume Água (m³)', 'volA', 0], ['Volume Esgoto (m³)', 'volE', 0], ['Tarifa Média Água', 'tarA', 2], ['Tarifa Média Esgoto', 'tarE', 2]];
 const RF_UNIT = { tarA: 2, tarE: 2, ecoA: 0, ecoE: 0, volA: 0, volE: 0 };
