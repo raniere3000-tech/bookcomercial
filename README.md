@@ -45,6 +45,7 @@ A aba Faturamento mostra, por mês, o faturamento geral, a visão auditoria de h
 
 | Versão | O que mudou |
 |---|---|
+| V34 | Margem Ativo Intangível também na aba DRE Mensais (botão de indicador), na ponte de desvios da aba Receita e no resumo dos RFs da aba Dados. Quando o RF não traz a linha Faturamento Bruto, o Bruto orçado calculado inclui a margem. |
 | V33 | Aba DRE e quadro da aba Dados: linha "(+) Fat. Bruto - Margem Ativo Intangível" dentro do Faturamento Bruto, depois do Faturamento de Esgoto, e somada no Faturamento Bruto. Assim o Bruto orçado bate com o do RF e Bruto + Cancelamentos fecha com o Líquido. Só tem orçado; a linha some quando o RF não traz a margem. |
 | V32 | Aba Orçado RF: nova linha "Fat. Bruto - Margem Ativo Intangível", logo abaixo das indiretas, lida da rubrica de mesmo nome do RF. Só tem orçado (o Comercial não traz essa margem). |
 | V31 | "Copiar tabela" do quadro da aba Dados: linha em branco entre os grupos fica baixa e sem bordas pretas ao colar no PowerPoint, Word ou Excel; bordas explícitas em todas as células e larguras fixas, sem quebrar os rótulos. |

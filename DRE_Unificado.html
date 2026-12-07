@@ -425,8 +425,8 @@ const CONFIG = {
   }
 };
 
-const VERSAO_BOOK = 'V33';                                    // versão exibida ao lado do título — aumentar a cada alteração publicada (V2, V3…)
-const VERSAO = VERSAO_BOOK + ' · build 2026.12.07-b';
+const VERSAO_BOOK = 'V34';                                    // versão exibida ao lado do título — aumentar a cada alteração publicada (V2, V3…)
+const VERSAO = VERSAO_BOOK + ' · build 2026.12.07-c';
 /* ---------- progresso e detalhes (log) ---------- */
 const LOG = []; const CTX = { etapa: '', arquivo: '', linha: 0 };
 function log(msg, nivel) {
@@ -959,7 +959,7 @@ function derive(b) {
   if (has(b.dA) || has(b.iA)) o.fatA = (b.dA || 0) + (b.iA || 0);
   if (has(b.dE) || has(b.iE)) o.fatE = (b.dE || 0) + (b.iE || 0);
   if (has(o.fatA) || has(o.fatE) || has(b.mai)) o.brutoSoma = (o.fatA || 0) + (o.fatE || 0) + (b.mai || 0);   // Faturamento Bruto da aba DRE = água + esgoto + margem ativo intangível
-  if (!has(b.bruto)) { if (has(o.direto) || has(o.indireto)) o.bruto = (o.direto || 0) + (o.indireto || 0); }
+  if (!has(b.bruto)) { if (has(o.direto) || has(o.indireto) || has(b.mai)) o.bruto = (o.direto || 0) + (o.indireto || 0) + (b.mai || 0); }
   if (!b.liq) { if (has(o.bruto)) o.liq = o.bruto + (b.canc || 0); }
   o.ecoA_sum = b.ecoA; o.ecoE_sum = b.ecoE;
   if (has(b.ecoA)) o.ecoA = b.ecoA / (b.nEcoA || 1);
@@ -1155,9 +1155,11 @@ function drePdf(sel) { pdfGerarArquivos([{ aud: S.aud }], () => dreSpec(sel), 's
    ABA: DRE mês a mês
    ===================================================================== */
 const MONTHLY_INDS = [['Faturamento Bruto', 'bruto'], ['Faturamento Direto', 'direto'], ['Diretas Água', 'dA'], ['Diretas Esgoto', 'dE'],
-  ['Faturamento Indireto', 'indireto'], ['Indiretas Água', 'iA'], ['Indiretas Esgoto', 'iE'], ['Cancelamentos', 'canc'], ['Faturamento Líquido', 'liq'], ['Cut-Off', 'cutoff']];
+  ['Faturamento Indireto', 'indireto'], ['Indiretas Água', 'iA'], ['Indiretas Esgoto', 'iE'], ['Margem Ativo Intangível', 'mai'], ['Cancelamentos', 'canc'], ['Faturamento Líquido', 'liq'], ['Cut-Off', 'cutoff']];
 function renderMonthly() {
-  $('#dreFilters').innerHTML = MONTHLY_INDS.map(([n, k]) => `<button class="filterpill ${k === S.indicador ? 'active' : ''}" data-ind="${k}">${n}</button>`).join('') + yearPills('mensalYear');
+  const temMai = Object.values(D.rf).some(r => Array.from(r.bySup.values()).some(mm => Array.from(mm.values()).some(o => o.mai)));   // margem só se algum RF trouxer
+  if (S.indicador === 'mai' && !temMai) S.indicador = 'bruto';
+  $('#dreFilters').innerHTML = MONTHLY_INDS.filter(([, k]) => k !== 'mai' || temMai).map(([n, k]) => `<button class="filterpill ${k === S.indicador ? 'active' : ''}" data-ind="${k}">${n}</button>`).join('') + yearPills('mensalYear');
   $$('#dreFilters [data-ind]').forEach(b => b.onclick = () => { S.indicador = b.dataset.ind; renderMonthly(); });
   bindYearPills('mensalYear', renderMonthly);
   const nome = (MONTHLY_INDS.find(x => x[1] === S.indicador) || [''])[0];
@@ -1233,11 +1235,11 @@ function renderReceita() {
   if (worst) L.push(`<div class="insight warn"><b>Mês de maior desvio na receita líquida</b>${mlabel(worst.m)}: ${pct(worst.d)}, com realizado de ${fmtM(worst.a)}.</div>`);
   $('#insights').innerHTML = L.join('');
   // bridge
-  const dir = P('direto'), ind = P('indireto'), gr = P('bruto');
+  const dir = P('direto'), ind = P('indireto'), gr = P('bruto'), mai = P('mai');
   const df = p => has(p.a) && has(p.b) ? p.a - p.b : null;
   const base = Math.abs(df(gr) || 0) || 1;
   const bc = (label, v, sub, total) => `<div class="bridgeCard ${total ? 'total' : ''}"><div class="bcLabel">${label}</div><div class="bcValue">${fmtM(v)}</div><div class="bcSub">${sub}</div><div class="bcShare">Participação no desvio bruto: <b>${v == null ? '—' : (Math.abs(v) / base * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%'}</b></div></div>`;
-  $('#bridge').innerHTML = `<div class="bridgeCards">${bc('Faturamento direto', df(dir), 'Realizado menos ' + esc(rfLbl()), false)}${bc('Faturamento indireto', df(ind), 'Realizado menos ' + esc(rfLbl()), false)}${bc('Desvio bruto consolidado', df(gr), 'Faturamento bruto realizado menos orçamento', true)}</div>`;
+  $('#bridge').innerHTML = `<div class="bridgeCards">${bc('Faturamento direto', df(dir), 'Realizado menos ' + esc(rfLbl()), false)}${bc('Faturamento indireto', df(ind), 'Realizado menos ' + esc(rfLbl()), false)}${has(mai.b) && mai.b ? bc('Margem Ativo Intangível', -mai.b, 'Só orçado: entra no bruto do ' + esc(rfLbl()), false) : ''}${bc('Desvio bruto consolidado', df(gr), 'Faturamento bruto realizado menos orçamento', true)}</div>`;
 }
 
 /* =====================================================================
@@ -1753,11 +1755,11 @@ function resumoMensalHtml() {
       ['Mês', 'Linhas', 'Cidades', 'Arrecadação', 'Clientes pagantes', 'Contas pagas (mês anterior)'], rows, [fmtN(T.linhas, 0), '', money(T.arrec), num(T.cli), num(T.contas)]);
   }
   Object.keys(D.rf).sort().forEach(l => {
-    const r = D.rf[l], cols = [['Fat. bruto', 'bruto'], ['Direto', 'direto'], ['Indireto', 'indireto'], ['Cancel.', 'canc'], ['Fat. líquido', 'liq'], ['Cut-off', 'cutoff'], ['Arrecadação', 'arrec'], ['Econ. água', 'ecoA'], ['Econ. esgoto', 'ecoE'], ['Vol. água', 'volA'], ['Vol. esgoto', 'volE']];
+    const r = D.rf[l], cols = [['Fat. bruto', 'bruto'], ['Direto', 'direto'], ['Indireto', 'indireto'], ['Margem At. Int.', 'mai'], ['Cancel.', 'canc'], ['Fat. líquido', 'liq'], ['Cut-off', 'cutoff'], ['Arrecadação', 'arrec'], ['Econ. água', 'ecoA'], ['Econ. esgoto', 'ecoE'], ['Vol. água', 'volA'], ['Vol. esgoto', 'volE']];
     const rows = [];
     r.bySup.forEach((mm, sup) => Array.from(mm.keys()).sort().forEach(m => {
       const o = mm.get(m), v = Object.assign({}, o); if (has(o.dA) || has(o.dE)) v.direto = (o.dA || 0) + (o.dE || 0); if (has(o.iA) || has(o.iE)) v.indireto = (o.iA || 0) + (o.iE || 0);
-      if (!has(v.bruto) && (has(v.direto) || has(v.indireto))) v.bruto = (v.direto || 0) + (v.indireto || 0);
+      if (!has(v.bruto) && (has(v.direto) || has(v.indireto))) v.bruto = (v.direto || 0) + (v.indireto || 0) + (v.mai || 0);
       rows.push(`<tr><td>${esc(sup)}</td><td>${mlabel(m)}</td>${cols.map(([, k]) => `<td>${has(v[k]) ? (['ecoA', 'ecoE', 'volA', 'volE'].includes(k) ? fmtN(v[k], 0) : fmtBRL(v[k])) : '—'}</td>`).join('')}</tr>`); }));
     h += wrap('Resumo por mês — Orçado ' + esc(l), esc(r.file) + ' · valores do painel por superintendência e mês (só meses com valor)', ['Sup', 'Mês'].concat(cols.map(c => c[0])), rows, null);
   });
