@@ -425,8 +425,8 @@ const CONFIG = {
   }
 };
 
-const VERSAO_BOOK = 'V32';                                    // versão exibida ao lado do título — aumentar a cada alteração publicada (V2, V3…)
-const VERSAO = VERSAO_BOOK + ' · build 2026.12.07-a';
+const VERSAO_BOOK = 'V33';                                    // versão exibida ao lado do título — aumentar a cada alteração publicada (V2, V3…)
+const VERSAO = VERSAO_BOOK + ' · build 2026.12.07-b';
 /* ---------- progresso e detalhes (log) ---------- */
 const LOG = []; const CTX = { etapa: '', arquivo: '', linha: 0 };
 function log(msg, nivel) {
@@ -958,7 +958,7 @@ function derive(b) {
   if (has(b.iA) || has(b.iE)) o.indireto = (b.iA || 0) + (b.iE || 0);
   if (has(b.dA) || has(b.iA)) o.fatA = (b.dA || 0) + (b.iA || 0);
   if (has(b.dE) || has(b.iE)) o.fatE = (b.dE || 0) + (b.iE || 0);
-  if (has(o.fatA) || has(o.fatE)) o.brutoSoma = (o.fatA || 0) + (o.fatE || 0);   // Faturamento Bruto da aba DRE = soma das aberturas
+  if (has(o.fatA) || has(o.fatE) || has(b.mai)) o.brutoSoma = (o.fatA || 0) + (o.fatE || 0) + (b.mai || 0);   // Faturamento Bruto da aba DRE = água + esgoto + margem ativo intangível
   if (!has(b.bruto)) { if (has(o.direto) || has(o.indireto)) o.bruto = (o.direto || 0) + (o.indireto || 0); }
   if (!b.liq) { if (has(o.bruto)) o.liq = o.bruto + (b.canc || 0); }
   o.ecoA_sum = b.ecoA; o.ecoE_sum = b.ecoE;
@@ -1036,6 +1036,7 @@ const DTREE = [
   ['iE1', 'Ligações de Esgoto', 'E_Ligações de Esgoto', 'det', 'indE'],
   ['iE2', 'Outros Esgoto', 'E_Outros Esgoto', 'det', 'indE'],
   ['iE3', 'Outras classes', 'E_Outras classes', 'det', 'indE'],
+  ['mai', '(+) Fat. Bruto - Margem Ativo Intangível', 'mai', 'sec', 'bruto'],   // só orçado (RF); some quando não há valor
   ['canc', '(-) Cancelamentos', 'canc', 'sec', null],
   ['cDA', 'Cancelamento Direto de Água', 'cDA', 'item', 'canc'],
   ['cIA', 'Cancelamento Indireto de Água', 'cIA', 'item', 'canc'],
@@ -1106,7 +1107,7 @@ function renderDRE() {
     <tr>${th(subs)}${th(subs, 1)}</tr></thead><tbody>`;
   DTREE.forEach(([id, nome, key, estilo, , dec]) => {
     if (!dreLinhaVisivel(id)) return;
-    const v = dados.get(id); if (estilo === 'det' && dreVazia(v)) return;          // aberturas sem valor não aparecem
+    const v = dados.get(id); if ((estilo === 'det' || id === 'mai') && dreVazia(v)) return;          // aberturas sem valor não aparecem
     const grupo = DFILHOS.has(id), fechado = S.dreOcultos.has(id);
     const lab = (grupo ? `<span class="toggle-btn" title="${fechado ? 'Expandir' : 'Recolher'}">${fechado ? '+' : '−'}</span>` : (estilo === 'sec' || estilo === 'sub' || estilo === 'dest' || estilo === 'top') ? '<span class="toggle-pad"></span>' : '') + esc(nome);
     const cel = v ? cellsPair(v.pm, dec, so) + cellsPair(v.pa, dec, so).replace('<td>', '<td class="accStart">') : '<td></td>'.repeat(nc) + '<td class="accStart"></td>' + '<td></td>'.repeat(nc - 1);
@@ -1121,7 +1122,7 @@ function dreSpec(sel) {
   const m = S.ym, mn = mlabel(m), dados = dreDados(m), estilos = [], body = [], ids = [], so = S.dreCols === 'or', nc = so ? 2 : 4;
   const txt = (p, dec) => { const diff = has(p.a) && has(p.b) ? p.a - p.b : null; const l = [fmtVal(p.a, dec), fmtVal(p.b, dec)]; return so ? l : l.concat([diff == null ? '—' : fmtVal(diff, dec), pct(p.d)]); };
   DTREE.forEach(([id, nome, key, estilo, , dec]) => {
-    if (!sel.has(id)) return; const v = dados.get(id); if (estilo === 'det' && dreVazia(v)) return;
+    if (!sel.has(id)) return; const v = dados.get(id); if ((estilo === 'det' || id === 'mai') && dreVazia(v)) return;
     estilos.push(estilo); ids.push(id); body.push([nome].concat(v ? txt(v.pm, dec).concat(txt(v.pa, dec)) : Array(nc * 2).fill('')));
   });
   const ac = dreAcum(m), prof = id => { let n = 0; for (let p = DPAI.get(id); p; p = DPAI.get(p)) n++; return n; };
@@ -1859,7 +1860,8 @@ const QUADRO = [
   ['Sanções', 'F_Sanções', 'D', 0],
   ['Demanda de Cliente', ['F_Outros Água', 'F_Venda e Análise de Água', 'F_Consertos e Reparos'], 'D', 0],   // Outros Água + Venda e Análise + Consertos e Reparos
   ['Outras classes Água', 'F_Outras classes', 'D?', 0], ['', null, 'B'],
-  ['Fat. de esgoto - Indireto', 'iE', 'S', 0], ['', null, 'B'],   // sem as sublinhas de esgoto no quadro
+  ['Fat. de esgoto - Indireto', 'iE', 'S', 0], ['', null, 'B'],
+  ['Fat. Bruto - Margem Ativo Intangível', 'mai', 'S?', 0], ['', null, 'B'],   // sem as sublinhas de esgoto no quadro
   ['Economias de Água - Faturadas', 'ecoA', 'I', 0], ['Economias de Esgoto - Faturadas', 'ecoE', 'I', 0], ['Volume de Água - Faturado', 'volA', 'I', 0], ['Volume de Esgoto - Faturado', 'volE', 'I', 0],
   ['Volume Médio Faturado de Água', 'volMA', 'I', 2], ['Volume Médio Faturado de Esgoto', 'volME', 'I', 2], ['Tarifa Média de Água (m³)', 'tarA', 'I', 2], ['Tarifa Média de Esgoto (m³)', 'tarE', 'I', 2], ['', null, 'B'],
   ['Cancelamento', 'canc', 'T', 0], ['Faturamento Líquido c/ Reajuste', 'liq', 'T', 0]
@@ -1874,7 +1876,7 @@ function quadroLinhas(m, aud) {
     QUADRO.forEach(([lab, key, est, dec]) => {
       if (est === 'B') { if (out.length && out[out.length - 1].est !== 'B') out.push({ lab: '', est }); return; }
       let o = 0, r = 0; [].concat(key).forEach(k => { const p = pair(k, [m]); if (has(p.b)) o += p.b; if (has(p.a)) r += p.a; });   // chave única ou soma de várias
-      if (est === 'D?' && !o && !r) return;                                            // aberturas eventuais só com valor
+      if (est.endsWith('?') && !o && !r) return;                                            // aberturas eventuais só com valor
       out.push({ lab, est: est.replace('?', ''), dec, o, r, dif: r - o, pc: o ? r / o - 1 : null });
     });
     return out;
