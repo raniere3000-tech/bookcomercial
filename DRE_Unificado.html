@@ -425,8 +425,8 @@ const CONFIG = {
   }
 };
 
-const VERSAO_BOOK = 'V34';                                    // versão exibida ao lado do título — aumentar a cada alteração publicada (V2, V3…)
-const VERSAO = VERSAO_BOOK + ' · build 2026.12.07-c';
+const VERSAO_BOOK = 'V35';                                    // versão exibida ao lado do título — aumentar a cada alteração publicada (V2, V3…)
+const VERSAO = VERSAO_BOOK + ' · build 2026.12.15-a';
 /* ---------- progresso e detalhes (log) ---------- */
 const LOG = []; const CTX = { etapa: '', arquivo: '', linha: 0 };
 function log(msg, nivel) {
@@ -1629,6 +1629,66 @@ function histSpec(ids) {
     })
   };
 }
+/* ---------- Excel (.xlsx) da DRE Histórico, gerado no navegador com JSZip ----------
+   mesmas linhas e colunas da tela, valores numéricos (somáveis), cores por nível e
+   agrupamento de linhas do Excel (botões +/− à esquerda) no lugar do abrir/recolher do painel */
+const xlsxEsc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+const xlsxCol = i => { let t = ''; i++; while (i) { const m = (i - 1) % 26; t = String.fromCharCode(65 + m) + t; i = Math.floor((i - 1) / 26); } return t; };
+function histExcelDados() {
+  const { cols, all } = histCols(), accs = cols.map(c => histAcc(c.months)).concat([histAcc(all)]);
+  const prof = id => { let n = 0; for (let p = HPAI.get(id); p; p = HPAI.get(p)) n++; return n; };
+  const linhas = [];
+  HTREE.forEach(([id, nome, chave, estilo, , tipo]) => {
+    if ((id === 'iA8' || id === 'iE3' || id === 'iA7') && !histVal(accs[accs.length - 1], chave)) return;   // aberturas eventuais só com valor
+    linhas.push({ nome, estilo, tipo, nivel: prof(id), vals: accs.map(a => { if (!chave) return null; const v = histVal(a, chave); return Number.isFinite(v) ? (tipo === 'pct' ? v / 100 : v) : null; }) });
+  });
+  const nC = (S.hist.cidades || histCidades()).length;
+  return { cab: ['Econômico'].concat(cols.map(c => c.label), ['Total Geral']), linhas, all,
+    subt: `Superintendência: ${S.sup === 'LAGOS' ? 'INTERIOR (LAGOS)' : S.sup} | Cidades: ${nC} de ${histCidades().length} | Modo: ${S.hist.modo === 'mensal' ? 'Mensal' : 'Anual'} | Período: ${all.length ? mlabel(all[0]) + ' até ' + mlabel(all[all.length - 1]) : '—'} | ${pdfVisaoTxt()}` };
+}
+async function histExcel() {
+  const X = histExcelDados(), cab = corCab(), hex = a => 'FF' + a.map(n => n.toString(16).padStart(2, '0')).join('').toUpperCase();
+  const FILL = { top: 'FFAECBDD', sec: 'FFD9D9D9', sub: 'FFC9E6F5', item: 'FFF4F4F4', det: 'FFFAFAFA', dest: 'FFF4F4F4', cab: hex(cab.a), cab0: hex(cab.c), tot: hex(cab.b) };
+  const FMT = { moeda: '#,##0.00;[Red]-#,##0.00', moeda2: '#,##0.00;[Red]-#,##0.00', moeda4: '#,##0.00##;[Red]-#,##0.00##', num: '#,##0;[Red]-#,##0', num2: '#,##0.00;[Red]-#,##0.00', pct: '0.00%;[Red]-0.00%' };
+  const fills = Object.keys(FILL), fmts = Object.keys(FMT), xfs = [], xfIdx = new Map();
+  // fontes: 0 normal · 1 negrito · 2 negrito branco · 3 cinza (detalhe) · 4 título · 5 subtítulo
+  const xf = (fill, font, fmt, alin, recuo) => { const k = [fill, font, fmt, alin, recuo].join('|'); if (!xfIdx.has(k)) { xfIdx.set(k, xfs.length + 1);
+    xfs.push(`<xf numFmtId="${fmt ? 164 + fmts.indexOf(fmt) : 0}" fontId="${font}" fillId="${fill ? 2 + fills.indexOf(fill) : 0}" borderId="${fill && fill !== 'cab' && fill !== 'cab0' && fill !== 'tot' ? 1 : 0}" xfId="0" applyFont="1" applyFill="1" applyBorder="1"${fmt ? ' applyNumberFormat="1"' : ''}${alin || recuo ? ` applyAlignment="1"><alignment${alin ? ` horizontal="${alin}" vertical="center" wrapText="1"` : ''}${recuo ? ` indent="${recuo}"` : ''}/></xf>` : '/>'}`); }
+    return xfIdx.get(k); };
+  const rows = [], nc = X.cab.length, fonteDe = e => e === 'top' || e === 'sec' || e === 'sub' || e === 'dest' ? 1 : e === 'det' ? 3 : 0;
+  const cel = (r, c, v, st) => v == null || v === '' ? `<c r="${xlsxCol(c)}${r}" s="${st}"/>` : typeof v === 'number' ? `<c r="${xlsxCol(c)}${r}" s="${st}"><v>${v}</v></c>` : `<c r="${xlsxCol(c)}${r}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xlsxEsc(v)}</t></is></c>`;
+  rows.push(`<row r="1" ht="22" customHeight="1">${cel(1, 0, 'DRE Histórico por município', xf('', 4, '', '', 0))}</row>`);
+  rows.push(`<row r="2">${cel(2, 0, X.subt, xf('', 5, '', '', 0))}</row>`);
+  rows.push(`<row r="4" ht="20" customHeight="1">${X.cab.map((t, j) => cel(4, j, t, xf(j === 0 ? 'cab0' : j === nc - 1 ? 'tot' : 'cab', 2, '', j ? 'right' : 'center', 0))).join('')}</row>`);
+  X.linhas.forEach((l, i) => {
+    const r = 5 + i, font = fonteDe(l.estilo), fill = l.estilo;
+    rows.push(`<row r="${r}"${l.nivel ? ` outlineLevel="${Math.min(l.nivel, 7)}"` : ''}>${cel(r, 0, l.nome, xf(fill, font, '', '', l.nivel))}${l.vals.map((v, j) => cel(r, j + 1, v, xf(fill, font, l.tipo || 'moeda', '', 0))).join('')}</row>`);
+  });
+  const ult = 4 + X.linhas.length, nivelMax = Math.max(0, ...X.linhas.map(l => l.nivel));
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><outlinePr summaryBelow="0"/></sheetPr>`
+    + `<dimension ref="A1:${xlsxCol(nc - 1)}${ult}"/><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane xSplit="1" ySplit="4" topLeftCell="B5" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>`
+    + `<sheetFormatPr defaultRowHeight="15"${nivelMax ? ` outlineLevelRow="${Math.min(nivelMax, 7)}"` : ''}/>`
+    + `<cols><col min="1" max="1" width="46" customWidth="1"/><col min="2" max="${nc}" width="15" customWidth="1"/></cols><sheetData>${rows.join('')}</sheetData>`
+    + `<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0" paperSize="9"/></worksheet>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`
+    + `<numFmts count="${fmts.length}">${fmts.map((f, i) => `<numFmt numFmtId="${164 + i}" formatCode="${xlsxEsc(FMT[f])}"/>`).join('')}</numFmts>`
+    + `<fonts count="6"><font><sz val="10"/><color rgb="FF1B2A36"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FF1B2A36"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF5B6F80"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FF102840"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF486174"/><name val="Calibri"/></font></fonts>`
+    + `<fills count="${2 + fills.length}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fills.map(f => `<fill><patternFill patternType="solid"><fgColor rgb="${FILL[f]}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills>`
+    + `<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFDBE4EC"/></bottom><diagonal/></border></borders>`
+    + `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length + 1}"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${xfs.join('')}</cellXfs>`
+    + `<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const z = new JSZip();
+  z.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+  z.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+  z.file('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="DRE Histórico" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">\'DRE Histórico\'!$A:$A,\'DRE Histórico\'!$4:$4</definedName></definedNames></workbook>');
+  z.file('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+  z.file('xl/styles.xml', styles); z.file('xl/worksheets/sheet1.xml', sheet);
+  const blob = await z.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', compression: 'DEFLATE' });
+  const per = X.all.length ? X.all[0] + (X.all.length > 1 ? '_a_' + X.all[X.all.length - 1] : '') : '';
+  const nome = ['DRE_Historico', String(S.sup || 'SEM_SUP').replace(/[^\w]+/g, '_'), per, S.aud ? 'Visao_Auditoria' : ''].filter(Boolean).join('_') + '.xlsx';
+  const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1500);
+  return nome;
+}
 function histPdf(ids) { pdfGerarArquivos([{ aud: S.aud }], () => histSpec(ids), 'separado'); }
 
 /* ---------- PDF: cada visão em UMA página (a letra diminui até a tabela caber) ---------- */
@@ -1681,10 +1741,11 @@ function pdfGerarArquivos(versoes, fazSpec, modo, extras) {
 }
 function renderHistorico() {
   histInit();
-  const fh = $('#histFilters'); fh.innerHTML = histFiltersHtml() + `<span style="margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="zoomctl">Tamanho <button class="minibtn" type="button" data-zoom="-1" title="Diminuir">−</button><b>${Math.round(S.hist.zoom * 100)}%</b><button class="minibtn" type="button" data-zoom="1" title="Aumentar">+</button><button class="minibtn" type="button" data-zoom="0" title="Ajustar à largura da tela">↔ Ajustar</button></span><button class="minibtn" type="button" data-tree="abrir">⊞ Expandir tudo</button><button class="minibtn" type="button" data-tree="fechar">⊟ Recolher tudo</button><button class="minibtn" type="button" id="histPdf" style="background:#0d5f98;color:#fff;border-color:#0d5f98">⬇ Baixar PDF</button></span>`;
+  const fh = $('#histFilters'); fh.innerHTML = histFiltersHtml() + `<span style="margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="zoomctl">Tamanho <button class="minibtn" type="button" data-zoom="-1" title="Diminuir">−</button><b>${Math.round(S.hist.zoom * 100)}%</b><button class="minibtn" type="button" data-zoom="1" title="Aumentar">+</button><button class="minibtn" type="button" data-zoom="0" title="Ajustar à largura da tela">↔ Ajustar</button></span><button class="minibtn" type="button" data-tree="abrir">⊞ Expandir tudo</button><button class="minibtn" type="button" data-tree="fechar">⊟ Recolher tudo</button><button class="minibtn" type="button" id="histXlsx">⬇ Baixar Excel</button><button class="minibtn" type="button" id="histPdf" style="background:#0d5f98;color:#fff;border-color:#0d5f98">⬇ Baixar PDF</button></span>`;
   bindHistFilters(fh, renderHistorico);
   fh.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => { const z = +b.dataset.zoom; S.hist.zoom = z ? Math.min(1.5, Math.max(0.6, Math.round((S.hist.zoom + z * 0.1) * 10) / 10)) : 1; S.hist.ajustar = !z; renderHistorico(); });
   $('#histPdf').onclick = () => abrirPdfDlg(PDF_HIST);
+  $('#histXlsx').onclick = async () => { const b = $('#histXlsx'); b.disabled = true; try { const n = await histExcel(); log('Excel gerado: ' + n); } catch (e) { log('Falha ao gerar o Excel: ' + e.message, 'erro'); } finally { b.disabled = false; } };
   fh.querySelectorAll('[data-tree]').forEach(b => b.onclick = () => { S.hist.ocultos = b.dataset.tree === 'abrir' ? new Set() : new Set(HFILHOS); renderHistorico(); });
   const head = $('#headerRow'), corpo = $('#corpoTabela');
   if (!D.com) { head.innerHTML = '<th>Item</th>'; corpo.innerHTML = `<tr><td colspan="2">${emptyMsg()}</td></tr>`; $('#resumo').textContent = ''; return; }
