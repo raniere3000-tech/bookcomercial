@@ -46,6 +46,7 @@ A aba Faturamento mostra, por mês, o faturamento geral, a visão auditoria de h
 | Versão | O que mudou |
 |---|---|
 | V35 | DRE Histórico: botão "Baixar Excel" (.xlsx) com as mesmas linhas e colunas da tela (cidades, curvas, modo, período e Visão Auditoria escolhidos), valores numéricos, cores por nível, linhas agrupadas para abrir e recolher no Excel, cabeçalho e primeira coluna fixos. |
+| V36 | DRE Histórico: o Excel sai aberto por cidade. Além da aba Consolidado, traz uma aba por cidade no mesmo layout e a aba "Base por cidade", com todas as cidades empilhadas e filtro, pronta para tabela dinâmica. |
 | V34 | Margem Ativo Intangível também na aba DRE Mensais (botão de indicador), na ponte de desvios da aba Receita e no resumo dos RFs da aba Dados. Quando o RF não traz a linha Faturamento Bruto, o Bruto orçado calculado inclui a margem. |
 | V33 | Aba DRE e quadro da aba Dados: linha "(+) Fat. Bruto - Margem Ativo Intangível" dentro do Faturamento Bruto, depois do Faturamento de Esgoto, e somada no Faturamento Bruto. Assim o Bruto orçado bate com o do RF e Bruto + Cancelamentos fecha com o Líquido. Só tem orçado; a linha some quando o RF não traz a margem. |
 | V32 | Aba Orçado RF: nova linha "Fat. Bruto - Margem Ativo Intangível", logo abaixo das indiretas, lida da rubrica de mesmo nome do RF. Só tem orçado (o Comercial não traz essa margem). |
