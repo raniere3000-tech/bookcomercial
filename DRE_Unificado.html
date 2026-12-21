@@ -425,8 +425,8 @@ const CONFIG = {
   }
 };
 
-const VERSAO_BOOK = 'V35';                                    // versão exibida ao lado do título — aumentar a cada alteração publicada (V2, V3…)
-const VERSAO = VERSAO_BOOK + ' · build 2026.12.15-a';
+const VERSAO_BOOK = 'V36';                                    // versão exibida ao lado do título — aumentar a cada alteração publicada (V2, V3…)
+const VERSAO = VERSAO_BOOK + ' · build 2026.12.21-a';
 /* ---------- progresso e detalhes (log) ---------- */
 const LOG = []; const CTX = { etapa: '', arquivo: '', linha: 0 };
 function log(msg, nivel) {
@@ -1464,8 +1464,8 @@ const histCidades = () => {   // cidades do Comercial e da Arrecadação (uma ci
   return Array.from(s).sort();
 };
 function histMonths() { return allMonths().filter(m => !D.com || D.com.realMonths.has(m) || (D.arr && D.arr.byYm.has(m))); }
-function histAcc(months) {
-  const cids = new Set(S.hist.cidades || histCidades()); const curSet = S.hist.curvas ? new Set(S.hist.curvas) : null;
+function histAcc(months, soCidades) {
+  const cids = new Set(soCidades || S.hist.cidades || histCidades()); const curSet = S.hist.curvas ? new Set(S.hist.curvas) : null;
   const lista = histCidades().filter(c => cids.has(c)); const cset = new Set(lista);
   const acc = { dA: 0, dE: 0, iA: 0, iE: 0, ecoA: 0, ecoE: 0, volA: 0, volE: 0, volM: 0, canc: 0, liq: 0, cDA: 0, cDE: 0, cIA: 0, cIE: 0, cRes: 0, cReu: 0, cOut: 0, fr: {}, arr: { arrec: 0, cli: 0, contas: 0, desc: 0 }, nEco: 0 };
   months.forEach(m => {
@@ -1634,17 +1634,17 @@ function histSpec(ids) {
    agrupamento de linhas do Excel (botões +/− à esquerda) no lugar do abrir/recolher do painel */
 const xlsxEsc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
 const xlsxCol = i => { let t = ''; i++; while (i) { const m = (i - 1) % 26; t = String.fromCharCode(65 + m) + t; i = Math.floor((i - 1) / 26); } return t; };
-function histExcelDados() {
-  const { cols, all } = histCols(), accs = cols.map(c => histAcc(c.months)).concat([histAcc(all)]);
+function histExcelDados(soCidades) {
+  const { cols, all } = histCols(), accs = cols.map(c => histAcc(c.months, soCidades)).concat([histAcc(all, soCidades)]);
   const prof = id => { let n = 0; for (let p = HPAI.get(id); p; p = HPAI.get(p)) n++; return n; };
   const linhas = [];
   HTREE.forEach(([id, nome, chave, estilo, , tipo]) => {
     if ((id === 'iA8' || id === 'iE3' || id === 'iA7') && !histVal(accs[accs.length - 1], chave)) return;   // aberturas eventuais só com valor
     linhas.push({ nome, estilo, tipo, nivel: prof(id), vals: accs.map(a => { if (!chave) return null; const v = histVal(a, chave); return Number.isFinite(v) ? (tipo === 'pct' ? v / 100 : v) : null; }) });
   });
-  const nC = (S.hist.cidades || histCidades()).length;
-  return { cab: ['Econômico'].concat(cols.map(c => c.label), ['Total Geral']), linhas, all,
-    subt: `Superintendência: ${S.sup === 'LAGOS' ? 'INTERIOR (LAGOS)' : S.sup} | Cidades: ${nC} de ${histCidades().length} | Modo: ${S.hist.modo === 'mensal' ? 'Mensal' : 'Anual'} | Período: ${all.length ? mlabel(all[0]) + ' até ' + mlabel(all[all.length - 1]) : '—'} | ${pdfVisaoTxt()}` };
+  const nC = (S.hist.cidades || histCidades()).length, tot = accs[accs.length - 1];
+  return { cab: ['Econômico'].concat(cols.map(c => c.label), ['Total Geral']), linhas, all, temDado: !!(histVal(tot, 'bruto') || histVal(tot, 'arrec') || histVal(tot, 'canc')),
+    subt: `${soCidades ? 'Cidade: ' + soCidades[0] + ' | ' : ''}Superintendência: ${S.sup === 'LAGOS' ? 'INTERIOR (LAGOS)' : S.sup} ${soCidades ? '' : ` | Cidades: ${nC} de ${histCidades().length}`} | Modo: ${S.hist.modo === 'mensal' ? 'Mensal' : 'Anual'} | Período: ${all.length ? mlabel(all[0]) + ' até ' + mlabel(all[all.length - 1]) : '—'} | ${pdfVisaoTxt()}` };
 }
 async function histExcel() {
   const X = histExcelDados(), cab = corCab(), hex = a => 'FF' + a.map(n => n.toString(16).padStart(2, '0')).join('').toUpperCase();
@@ -1655,21 +1655,51 @@ async function histExcel() {
   const xf = (fill, font, fmt, alin, recuo) => { const k = [fill, font, fmt, alin, recuo].join('|'); if (!xfIdx.has(k)) { xfIdx.set(k, xfs.length + 1);
     xfs.push(`<xf numFmtId="${fmt ? 164 + fmts.indexOf(fmt) : 0}" fontId="${font}" fillId="${fill ? 2 + fills.indexOf(fill) : 0}" borderId="${fill && fill !== 'cab' && fill !== 'cab0' && fill !== 'tot' ? 1 : 0}" xfId="0" applyFont="1" applyFill="1" applyBorder="1"${fmt ? ' applyNumberFormat="1"' : ''}${alin || recuo ? ` applyAlignment="1"><alignment${alin ? ` horizontal="${alin}" vertical="center" wrapText="1"` : ''}${recuo ? ` indent="${recuo}"` : ''}/></xf>` : '/>'}`); }
     return xfIdx.get(k); };
-  const rows = [], nc = X.cab.length, fonteDe = e => e === 'top' || e === 'sec' || e === 'sub' || e === 'dest' ? 1 : e === 'det' ? 3 : 0;
+  const fonteDe = e => e === 'top' || e === 'sec' || e === 'sub' || e === 'dest' ? 1 : e === 'det' ? 3 : 0;
   const cel = (r, c, v, st) => v == null || v === '' ? `<c r="${xlsxCol(c)}${r}" s="${st}"/>` : typeof v === 'number' ? `<c r="${xlsxCol(c)}${r}" s="${st}"><v>${v}</v></c>` : `<c r="${xlsxCol(c)}${r}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xlsxEsc(v)}</t></is></c>`;
-  rows.push(`<row r="1" ht="22" customHeight="1">${cel(1, 0, 'DRE Histórico por município', xf('', 4, '', '', 0))}</row>`);
-  rows.push(`<row r="2">${cel(2, 0, X.subt, xf('', 5, '', '', 0))}</row>`);
-  rows.push(`<row r="4" ht="20" customHeight="1">${X.cab.map((t, j) => cel(4, j, t, xf(j === 0 ? 'cab0' : j === nc - 1 ? 'tot' : 'cab', 2, '', j ? 'right' : 'center', 0))).join('')}</row>`);
-  X.linhas.forEach((l, i) => {
-    const r = 5 + i, font = fonteDe(l.estilo), fill = l.estilo;
-    rows.push(`<row r="${r}"${l.nivel ? ` outlineLevel="${Math.min(l.nivel, 7)}"` : ''}>${cel(r, 0, l.nome, xf(fill, font, '', '', l.nivel))}${l.vals.map((v, j) => cel(r, j + 1, v, xf(fill, font, l.tipo || 'moeda', '', 0))).join('')}</row>`);
-  });
-  const ult = 4 + X.linhas.length, nivelMax = Math.max(0, ...X.linhas.map(l => l.nivel));
-  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><outlinePr summaryBelow="0"/></sheetPr>`
-    + `<dimension ref="A1:${xlsxCol(nc - 1)}${ult}"/><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane xSplit="1" ySplit="4" topLeftCell="B5" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>`
-    + `<sheetFormatPr defaultRowHeight="15"${nivelMax ? ` outlineLevelRow="${Math.min(nivelMax, 7)}"` : ''}/>`
-    + `<cols><col min="1" max="1" width="46" customWidth="1"/><col min="2" max="${nc}" width="15" customWidth="1"/></cols><sheetData>${rows.join('')}</sheetData>`
-    + `<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0" paperSize="9"/></worksheet>`;
+  // uma aba no layout da tela (consolidado ou uma cidade), com agrupamento de linhas
+  const abaArvore = (D0, titulo) => {
+    const rows = [], nc = D0.cab.length;
+    rows.push(`<row r="1" ht="22" customHeight="1">${cel(1, 0, titulo, xf('', 4, '', '', 0))}</row>`);
+    rows.push(`<row r="2">${cel(2, 0, D0.subt, xf('', 5, '', '', 0))}</row>`);
+    rows.push(`<row r="4" ht="20" customHeight="1">${D0.cab.map((t, j) => cel(4, j, t, xf(j === 0 ? 'cab0' : j === nc - 1 ? 'tot' : 'cab', 2, '', j ? 'right' : 'center', 0))).join('')}</row>`);
+    D0.linhas.forEach((l, i) => {
+      const r = 5 + i, font = fonteDe(l.estilo), fill = l.estilo;
+      rows.push(`<row r="${r}"${l.nivel ? ` outlineLevel="${Math.min(l.nivel, 7)}"` : ''}>${cel(r, 0, l.nome, xf(fill, font, '', '', l.nivel))}${l.vals.map((v, j) => cel(r, j + 1, v, xf(fill, font, l.tipo || 'moeda', '', 0))).join('')}</row>`);
+    });
+    const ult = 4 + D0.linhas.length, nivelMax = Math.max(0, ...D0.linhas.map(l => l.nivel));
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><outlinePr summaryBelow="0"/></sheetPr>`
+      + `<dimension ref="A1:${xlsxCol(nc - 1)}${ult}"/><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane xSplit="1" ySplit="4" topLeftCell="B5" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>`
+      + `<sheetFormatPr defaultRowHeight="15"${nivelMax ? ` outlineLevelRow="${Math.min(nivelMax, 7)}"` : ''}/>`
+      + `<cols><col min="1" max="1" width="46" customWidth="1"/><col min="2" max="${nc}" width="15" customWidth="1"/></cols><sheetData>${rows.join('')}</sheetData>`
+      + `<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0" paperSize="9"/></worksheet>`;
+  };
+  // aba "Base por cidade": todas as cidades empilhadas, com filtro, pronta para tabela dinâmica
+  const abaBase = porCid => {
+    const cabB = ['Cidade', 'Nível', 'Econômico'].concat(X.cab.slice(1)), nc = cabB.length, rows = [];
+    rows.push(`<row r="1" ht="22" customHeight="1">${cel(1, 0, 'DRE Histórico aberto por cidade', xf('', 4, '', '', 0))}</row>`);
+    rows.push(`<row r="2">${cel(2, 0, X.subt, xf('', 5, '', '', 0))}</row>`);
+    rows.push(`<row r="4" ht="20" customHeight="1">${cabB.map((t, j) => cel(4, j, t, xf(j < 3 ? 'cab0' : j === nc - 1 ? 'tot' : 'cab', 2, '', j < 3 ? 'center' : 'right', 0))).join('')}</row>`);
+    let r = 5;
+    porCid.forEach(([cid, D0]) => D0.linhas.forEach(l => {
+      const font = fonteDe(l.estilo), fill = l.estilo;
+      rows.push(`<row r="${r}">${cel(r, 0, cid, xf(fill, font, '', '', 0))}${cel(r, 1, l.nivel, xf(fill, font, '', 'center', 0))}${cel(r, 2, l.nome, xf(fill, font, '', '', l.nivel))}${l.vals.map((v, j) => cel(r, j + 3, v, xf(fill, font, l.tipo || 'moeda', '', 0))).join('')}</row>`);
+      r++;
+    }));
+    const ult = Math.max(4, r - 1);
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`
+      + `<dimension ref="A1:${xlsxCol(nc - 1)}${ult}"/><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane xSplit="3" ySplit="4" topLeftCell="D5" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>`
+      + `<sheetFormatPr defaultRowHeight="15"/>`
+      + `<cols><col min="1" max="1" width="24" customWidth="1"/><col min="2" max="2" width="7" customWidth="1"/><col min="3" max="3" width="46" customWidth="1"/><col min="4" max="${nc}" width="15" customWidth="1"/></cols><sheetData>${rows.join('')}</sheetData>`
+      + `<autoFilter ref="A4:${xlsxCol(nc - 1)}${ult}"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0" paperSize="9"/></worksheet>`;
+  };
+  const cidSel = histCidades().filter(c => (S.hist.cidades || histCidades()).includes(c));
+  const porCid = cidSel.map(c => [c, histExcelDados([c])]).filter(([, D0]) => D0.temDado);
+  const usados = new Set(), nomeAba = t => { let b = String(t).replace(/[\[\]:*?\/\\]/g, ' ').trim().slice(0, 31) || 'Aba', n = b, i = 2; while (usados.has(n.toLowerCase())) { const suf = ' (' + i++ + ')'; n = b.slice(0, 31 - suf.length) + suf; } usados.add(n.toLowerCase()); return n; };
+  const abas = [{ nome: nomeAba('Consolidado'), xml: abaArvore(X, 'DRE Histórico por município'), titulos: '$A:$A,$4:$4' }];
+  if (porCid.length) abas.push({ nome: nomeAba('Base por cidade'), xml: abaBase(porCid), titulos: '$A:$C,$4:$4', filtro: `$A$4:$${xlsxCol(X.cab.length + 1)}$${4 + porCid.reduce((t, [, D0]) => t + D0.linhas.length, 0)}` });
+  porCid.forEach(([cid, D0]) => abas.push({ nome: nomeAba(cid), xml: abaArvore(D0, 'DRE Histórico · ' + cid), titulos: '$A:$A,$4:$4' }));
+  const z = new JSZip();
   const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`
     + `<numFmts count="${fmts.length}">${fmts.map((f, i) => `<numFmt numFmtId="${164 + i}" formatCode="${xlsxEsc(FMT[f])}"/>`).join('')}</numFmts>`
     + `<fonts count="6"><font><sz val="10"/><color rgb="FF1B2A36"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FF1B2A36"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF5B6F80"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FF102840"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF486174"/><name val="Calibri"/></font></fonts>`
@@ -1677,12 +1707,17 @@ async function histExcel() {
     + `<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFDBE4EC"/></bottom><diagonal/></border></borders>`
     + `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length + 1}"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${xfs.join('')}</cellXfs>`
     + `<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
-  const z = new JSZip();
-  z.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+    const q = n => "'" + xlsxEsc(n).replace(/'/g, "''") + "'";
+  z.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+    + abas.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') + '</Types>');
   z.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
-  z.file('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="DRE Histórico" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">\'DRE Histórico\'!$A:$A,\'DRE Histórico\'!$4:$4</definedName></definedNames></workbook>');
-  z.file('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
-  z.file('xl/styles.xml', styles); z.file('xl/worksheets/sheet1.xml', sheet);
+  z.file('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'
+    + abas.map((a, i) => `<sheet name="${xlsxEsc(a.nome)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets><definedNames>'
+    + abas.map((a, i) => (a.filtro ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">${q(a.nome)}!${a.filtro}</definedName>` : '') + `<definedName name="_xlnm.Print_Titles" localSheetId="${i}">${a.titulos.split(',').map(t => q(a.nome) + '!' + t).join(',')}</definedName>`).join('') + '</definedNames></workbook>');
+  z.file('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + abas.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')
+    + `<Relationship Id="rId${abas.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+  z.file('xl/styles.xml', styles); abas.forEach((a, i) => z.file(`xl/worksheets/sheet${i + 1}.xml`, a.xml));
   const blob = await z.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', compression: 'DEFLATE' });
   const per = X.all.length ? X.all[0] + (X.all.length > 1 ? '_a_' + X.all[X.all.length - 1] : '') : '';
   const nome = ['DRE_Historico', String(S.sup || 'SEM_SUP').replace(/[^\w]+/g, '_'), per, S.aud ? 'Visao_Auditoria' : ''].filter(Boolean).join('_') + '.xlsx';
